@@ -1,0 +1,10 @@
+.DS_Store
+Thumbs.db
+node_modules/
+dist/
+*.local
+# generated demo projects the agent may create inside the skill dir while testing
+/scaffold-out/
+/tmp/
+.env
+.env.*
