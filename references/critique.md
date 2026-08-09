@@ -47,7 +47,7 @@ what you intended.
 | Text unreadable over a bright patch | Raise that look's `bloom.luminanceThreshold` a notch, or lower `bloom.intensity` — fix it in the look, don't compensate by piling more `text-shadow` onto the DOM |
 | Reduced-motion still animates | Grep for `useFrame` calls that don't check `usePrefersReducedMotion()`; both `App.jsx`'s `frameloop` prop and `useStageParams()`'s early-return must be present — one alone isn't enough |
 | Camera jerks at scroll extremes | Check `ScrollControls`'s `damping` prop in `Experience.jsx` — `0` is correct only under reduced motion; a non-reduced scene wants damping back on |
-| New section added but nothing changes there | `site.config.js`'s `SECTIONS` bump alone isn't enough — also add a `FORMATION_CYCLE` entry and a `SECTION_COPY` entry in `App.jsx` (see the generated `README.md`'s "To add a section") |
+| New section added but it just repeats an earlier one | `site.config.js`'s `SECTIONS` bump alone renders the section (`FORMATION_CYCLE`/`SECTION_COPY` are indexed `% length`) but reuses an existing shape/copy — add a distinct `FORMATION_CYCLE` entry in `Experience.jsx` and a distinct `SECTION_COPY` entry in `App.jsx` to make it unique (see the generated `README.md`'s "To add a section") |
 | Explosion/shatter reads as noise, not a break-apart | Amplitude (`amp` in `PointPool.jsx`) or frequency is too high for the point count — turn one down, not both at once |
 
 ---

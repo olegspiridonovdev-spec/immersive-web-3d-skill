@@ -43,7 +43,7 @@ performance line in the whole scaffold; a 3x-DPR phone rendering at 3x instead o
 around because it never participates in layout. `<Scroll html>` (drei) then paints the
 DOM sections as real content over it.
 
-**Instancing over per-mesh draws.** `PointPool` is one `<points>` object holding all
+**One draw call — a single points buffer, not thousands of meshes.** `PointPool` is one `<points>` object holding all
 `count` points in a single `bufferGeometry` — one draw call for the entire pool,
 regardless of section count. Sections don't add draw calls; they add entries to the
 `formations[]` array that the same pool lerps between. Contrast with spawning a

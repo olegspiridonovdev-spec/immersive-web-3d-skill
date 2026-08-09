@@ -245,7 +245,7 @@ git commit -m "feat: minimal, architectural, organic looks presets"
 **Files:** none (verification); fixes land in the relevant file.
 
 - [ ] **Step 1:** For the default look, run the full loop: `scaffold.sh` → `npm install` → `npm run dev` → browser: scroll through all sections, screenshot each rest + mid-transition frame.
-- [ ] **Step 2:** Score against `references/critique.md`. Verify reduced-motion path: emulate `prefers-reduced-motion: reduce` (browser tool) → confirm a clean static frame, loop stopped.
+- [ ] **Step 2:** Score against `references/critique.md` — measure frame-rate via browser devtools or by adding drei's `<Stats/>` (the scaffold ships none). Verify reduced-motion path: emulate `prefers-reduced-motion: reduce` (browser tool) → confirm a clean static frame, loop stopped.
 - [ ] **Step 3:** Make **one** targeted fix to the single worst issue (edit the scaffold or a reference), rebuild, re-screenshot to confirm.
 - [ ] **Step 4:** Confirm `bash -n` + `shellcheck --severity=error` still pass on both scripts.
 - [ ] **Step 5: Commit** any fix — `git commit -am "fix: <the one thing>"`

@@ -49,7 +49,7 @@ budget goes to the wrong place, usually frame-rate.
 | `scaffold.sh` | Generates a runnable Vite + React Three Fiber starter: one persistent `<Canvas>`, the shared scroll-parameter spine, and one working shatter→reassemble transition on the chosen look. Writes files only — it never runs `npm install`. |
 | `references/choreography.md` | The four signature transitions as code sketches, pulled verbatim from the shipped scaffold files. |
 | `references/looks.md` | The four aesthetic presets — material, palette, postprocessing — and which transition each pairs with. |
-| `references/performance.md` | What the scaffold bakes in (DPR clamp, reduced-motion, instancing) versus what's still yours to add (mobile instance-count reduction, lazy canvas mount, a frame-rate overlay). |
+| `references/performance.md` | What the scaffold bakes in (DPR clamp, reduced-motion, one draw call via a single points buffer) versus what's still yours to add (mobile instance-count reduction, lazy canvas mount, a frame-rate overlay). |
 | `references/critique.md` | The run-and-screenshot scoring rubric: five checks plus a failure → one-change-fix table. |
 | `install-everywhere.sh` | Wires the skill into every agent on your machine from one canonical copy. |
 

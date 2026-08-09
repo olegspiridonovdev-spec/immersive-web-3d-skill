@@ -217,9 +217,12 @@ never remount the canvas or swap scenes per section.
 
 ## To add a section
 
-1. Bump `SECTIONS` in `src/site.config.js` (max 6).
-2. Add a copy entry in `src/App.jsx` and a formation name in `Experience.jsx`'s cycle.
-   The point pool already carries every point's identity across the new formation.
+1. Bump `SECTIONS` in `src/site.config.js` (max 6) — this alone works: `SECTION_COPY` and
+   `FORMATION_CYCLE` are both indexed with `% length`, so the new section renders
+   immediately. It just **repeats** an existing shape and copy block rather than being new.
+2. To make it unique, add an entry to `FORMATION_CYCLE` in `src/scene/Experience.jsx` and
+   a matching entry to `SECTION_COPY` in `src/App.jsx`. The point pool already carries
+   every point's identity across the new formation either way.
 
 ## Accessibility
 
@@ -629,9 +632,10 @@ import * as THREE from 'three'
  * then adds a curl-noise offset scaled by `explode` (the shatter). The buffer is never
  * recreated between sections — that is what makes structures flow into one another.
  *
- * Props: count, formations (Float32Array[]), params (from useStageParams), look (preset).
+ * Props: count, formations (Float32Array[]), params (from useStageParams), look (preset),
+ * reduced (prefers-reduced-motion — gates this component's own useFrame; see below).
  */
-export function PointPool({ count, formations, params, look }) {
+export function PointPool({ count, formations, params, look, reduced }) {
   const ref = useRef()
 
   // Initial buffer = formation 0; per-point color = gradient across the pool.
@@ -652,6 +656,10 @@ export function PointPool({ count, formations, params, look }) {
   }, [count, formations, look])
 
   useFrame((state) => {
+    // Every useFrame in the scene must be gated the same way: check reduced motion FIRST,
+    // before touching any state. The buffer is already initialized to formations[0] (see
+    // the useMemo above), so returning here still renders the correct static first frame.
+    if (reduced) return
     const points = ref.current
     if (!points) return
     const t = state.clock.elapsedTime
@@ -752,7 +760,15 @@ function Stage({ preset, sections }) {
     camera.lookAt(0, 0, 0)
   })
 
-  return <PointPool count={POINT_COUNT} formations={formations} params={params} look={preset} />
+  return (
+    <PointPool
+      count={POINT_COUNT}
+      formations={formations}
+      params={params}
+      look={preset}
+      reduced={reduced}
+    />
+  )
 }
 
 /**
@@ -769,6 +785,7 @@ export function Experience({ look = 'particle', sections = 3, children }) {
   return (
     <>
       <color attach="background" args={[preset.background]} />
+      {/* no effect on unlit points; here for when you add lit meshes (choreography recipes 1 & 3) */}
       <ambientLight intensity={0.4} />
       <ScrollControls pages={sections} damping={reduced ? 0 : 0.2}>
         <Stage preset={preset} sections={sections} />

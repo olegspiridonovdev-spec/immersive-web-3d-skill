@@ -146,10 +146,14 @@ Non-negotiable defaults so scenes are *effective*, not just pretty (defers detai
 - **`prefers-reduced-motion`** → freeze on a static hero frame (render one frame, stop the loop).
 - **DPR clamp** (`dpr={[1, 2]}`) and adaptive downscale on low frame-rate.
 - **Mobile / low-GPU** → reduce instance counts, drop expensive post passes.
-- **Lazy-init** the canvas; never block LCP; scene is `position: fixed` background, DOM content
-  stays fully readable and accessible on top.
+- **No lazy canvas init** — the scaffold mounts `<Canvas>` synchronously on first render;
+  code-split it yourself if the scene isn't needed for initial paint. Scene is
+  `position: fixed` background, DOM content stays fully readable and accessible on top.
 - **No CLS** — the canvas must not shift layout.
-- Target **60 fps desktop / 30 fps floor mobile**; instancing over per-mesh draw calls.
+- **No built-in dev stats overlay** — add drei's `<Stats/>` yourself for local development,
+  or use the browser's performance panel.
+- Target **60 fps desktop / 30 fps floor mobile**; one draw call via a single points
+  buffer, not per-mesh draws.
 
 ## 9. The scaffolder (`scaffold.sh`)
 
@@ -183,7 +187,8 @@ Because 3D/scroll output must be *seen*:
 3. Score against `references/critique.md`:
    - **Change** — does each section actually transform (not wallpaper)?
    - **Continuity** — do structures flow, or is there a visible hard cut / pop?
-   - **Frame-rate** — does it hold budget? (check the stats overlay the scaffold includes in dev)
+   - **Frame-rate** — does it hold budget? (the scaffold ships no stats overlay — measure via
+     the browser's devtools performance panel, or add drei's `<Stats/>`)
    - **Legibility** — is DOM text still readable over the scene? contrast OK?
    - **Fallback** — does reduced-motion render a clean static frame?
 4. Make **one** targeted fix (change one block, not a rewrite).
