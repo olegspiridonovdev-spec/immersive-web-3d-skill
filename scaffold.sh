@@ -10,8 +10,6 @@
 # Options:
 #   --dir PATH        target project directory (required)
 #   --look NAME       particle | minimal | architectural | organic  (default particle)
-#                     (only `particle` is fully implemented in this scaffold; the other
-#                      looks are accepted and fall back to particle until wired in.)
 #   --sections N      number of scroll sections, 2-6  (default 3)
 #   --force           write into a non-empty --dir (overwrites the emitted files)
 #   --dry-run         print the file list that WOULD be written, then exit
@@ -36,7 +34,7 @@
 set -uo pipefail
 
 usage() {
-  sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 # ---------- defaults ----------
@@ -49,9 +47,15 @@ DRY=0
 # ---------- arg parsing (while/case) ----------
 while [ $# -gt 0 ]; do
   case "$1" in
-    --dir)       DIR="${2:-}"; shift 2 ;;
-    --look)      LOOK="${2:-}"; shift 2 ;;
-    --sections)  SECTIONS="${2:-}"; shift 2 ;;
+    --dir)
+      [ $# -ge 2 ] || { echo "ERROR: --dir needs a value" >&2; exit 2; }
+      DIR="$2"; shift 2 ;;
+    --look)
+      [ $# -ge 2 ] || { echo "ERROR: --look needs a value" >&2; exit 2; }
+      LOOK="$2"; shift 2 ;;
+    --sections)
+      [ $# -ge 2 ] || { echo "ERROR: --sections needs a value" >&2; exit 2; }
+      SECTIONS="$2"; shift 2 ;;
     --force)     FORCE=1; shift ;;
     --dry-run)   DRY=1; shift ;;
     -h|--help)   usage; exit 0 ;;
@@ -75,12 +79,9 @@ if [ "$SECTIONS" -lt 2 ] || [ "$SECTIONS" -gt 6 ]; then
   exit 2
 fi
 
-# This scaffold ships the particle look only; the other three arrive in a later task.
+# All four looks are wired; the emitted site.config.js and looks/index.js selector pick
+# the matching module by name (falling back to particle for any unrecognized value).
 EFFECTIVE_LOOK="$LOOK"
-if [ "$LOOK" != "particle" ]; then
-  echo "NOTE: --look '$LOOK' is not wired up yet; scaffolding the 'particle' look for now." >&2
-  EFFECTIVE_LOOK="particle"
-fi
 
 # ---------- preflight (warn, never fail) ----------
 if command -v node >/dev/null 2>&1; then
@@ -114,7 +115,11 @@ src/scene/Experience.jsx
 src/scene/useStageParams.js
 src/scene/PointPool.jsx
 src/scene/formations.js
-src/scene/looks/particle.js"
+src/scene/looks/particle.js
+src/scene/looks/minimal.js
+src/scene/looks/architectural.js
+src/scene/looks/organic.js
+src/scene/looks/index.js"
 
 if [ "$DRY" -eq 1 ]; then
   echo "DRY RUN — would write these files into '$DIR' (look=$EFFECTIVE_LOOK, sections=$SECTIONS):"
@@ -207,7 +212,8 @@ never remount the canvas or swap scenes per section.
 | `src/scene/useStageParams.js` | Scroll offset → `{ morphProgress, explode, formationIndex, tSection, colorMix }`. |
 | `src/scene/formations.js` | `sampleFormation(name, count)` — the shapes points morph between. Add your own here. |
 | `src/scene/PointPool.jsx` | The single points object; lerps A→B + curl-noise dispersal each frame. |
-| `src/scene/looks/particle.js` | Material + bloom + palette preset. |
+| `src/scene/looks/index.js` | Selects a look module by name (`particle`/`minimal`/`architectural`/`organic`), defaulting to `particle`. |
+| `src/scene/looks/particle.js` | Material + bloom + palette preset. `minimal.js`, `architectural.js`, `organic.js` are its siblings — same shape, different values. |
 
 ## To add a section
 
@@ -518,6 +524,100 @@ export const particle = {
 }
 PARTICLE
 
+cat > "$DIR/src/scene/looks/minimal.js" <<'MINIMAL'
+import * as THREE from 'three'
+
+// Premium-minimal preset: glass/metal, near-monochrome + one warm accent, calm and
+// expensive. Normal (non-additive) blending keeps points from blooming into a neon haze;
+// bloom stays subtle; a light depth-of-field pass reads as a soft macro-lens fall-off.
+export const minimal = {
+  name: 'minimal',
+  background: '#0c0d10',
+  pointSize: 0.035,
+  colorA: '#e9e7e1', // near-white silver
+  colorB: '#c9a961', // warm brass accent
+  blending: THREE.NormalBlending,
+  bloom: {
+    intensity: 0.35,
+    luminanceThreshold: 0.4,
+    luminanceSmoothing: 0.9,
+    mipmapBlur: true,
+  },
+  // Optional extra postprocessing knob — Experience.jsx adds a <DepthOfField> pass only
+  // when a look provides this field, so looks without it (particle) are unaffected.
+  depthOfField: {
+    focusDistance: 0.02,
+    focalLength: 0.05,
+    bokehScale: 3,
+  },
+}
+MINIMAL
+
+cat > "$DIR/src/scene/looks/architectural.js" <<'ARCHITECTURAL'
+import * as THREE from 'three'
+
+// Architectural / wireframe preset: blueprint palette, crisp read, light edge bloom.
+// Normal blending plus a smaller point size keep the cloud reading as drawn lines rather
+// than a glowing gas; bloom is tight (higher threshold, lower intensity) for restraint.
+export const architectural = {
+  name: 'architectural',
+  background: '#0a1622',
+  pointSize: 0.03,
+  colorA: '#4c86c2', // blueprint blue
+  colorB: '#9aa7b0', // concrete / steel
+  blending: THREE.NormalBlending,
+  bloom: {
+    intensity: 0.5,
+    luminanceThreshold: 0.45,
+    luminanceSmoothing: 0.5,
+    mipmapBlur: true,
+  },
+}
+ARCHITECTURAL
+
+cat > "$DIR/src/scene/looks/organic.js" <<'ORGANIC'
+import * as THREE from 'three'
+
+// Organic / fluid preset: soft iridescent gradient, dreamy bloom with a touch of
+// chromatic aberration to sell a fluid-lens feel. Additive blending lets the pastel
+// tones glow into each other instead of reading as flat dots.
+export const organic = {
+  name: 'organic',
+  background: '#0c0716',
+  pointSize: 0.06,
+  colorA: '#ff9ecb', // pastel pink
+  colorB: '#7cf7d0', // neon mint
+  blending: THREE.AdditiveBlending,
+  bloom: {
+    intensity: 1.4,
+    luminanceThreshold: 0.1,
+    luminanceSmoothing: 0.85,
+    mipmapBlur: true,
+  },
+  // Optional extra postprocessing knob — see minimal.js's depthOfField comment.
+  chromaticAberration: {
+    offset: [0.0015, 0.0015],
+  },
+}
+ORGANIC
+
+cat > "$DIR/src/scene/looks/index.js" <<'LOOKSINDEX'
+import { particle } from './particle.js'
+import { minimal } from './minimal.js'
+import { architectural } from './architectural.js'
+import { organic } from './organic.js'
+
+// Every look exports the same flat preset shape (see particle.js): background,
+// pointSize, colorA/colorB, blending, bloom, plus optional extra postprocessing knobs
+// (depthOfField, chromaticAberration). Experience.jsx reads whichever optional fields
+// are present — it never branches on a look's name.
+export const LOOKS = { particle, minimal, architectural, organic }
+
+export function getLook(name) {
+  return LOOKS[name] || particle
+}
+LOOKSINDEX
+
 cat > "$DIR/src/scene/PointPool.jsx" <<'POINTPOOL'
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
@@ -613,13 +713,12 @@ cat > "$DIR/src/scene/Experience.jsx" <<'EXPERIENCE'
 import { useMemo } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { ScrollControls, Scroll, useScroll } from '@react-three/drei'
-import { EffectComposer, Bloom } from '@react-three/postprocessing'
+import { EffectComposer, Bloom, DepthOfField, ChromaticAberration } from '@react-three/postprocessing'
 import { useStageParams, usePrefersReducedMotion } from './useStageParams.js'
 import { PointPool } from './PointPool.jsx'
 import { sampleFormation } from './formations.js'
-import { particle } from './looks/particle.js'
+import { getLook } from './looks/index.js'
 
-const LOOKS = { particle }
 const FORMATION_CYCLE = ['sphere', 'torusknot', 'grid']
 const POINT_COUNT = 14000
 
@@ -664,7 +763,7 @@ function Stage({ preset, sections }) {
  * Props: look (preset name), sections (2-6), children (the section DOM from App).
  */
 export function Experience({ look = 'particle', sections = 3, children }) {
-  const preset = LOOKS[look] || particle
+  const preset = getLook(look)
   const reduced = usePrefersReducedMotion()
 
   return (
@@ -682,6 +781,18 @@ export function Experience({ look = 'particle', sections = 3, children }) {
           luminanceSmoothing={preset.bloom.luminanceSmoothing}
           mipmapBlur={preset.bloom.mipmapBlur}
         />
+        {/* Optional per-look extras — only rendered when a preset provides them, so
+            this stays a uniform read of the preset shape rather than a name branch. */}
+        {preset.depthOfField && (
+          <DepthOfField
+            focusDistance={preset.depthOfField.focusDistance}
+            focalLength={preset.depthOfField.focalLength}
+            bokehScale={preset.depthOfField.bokehScale}
+          />
+        )}
+        {preset.chromaticAberration && (
+          <ChromaticAberration offset={preset.chromaticAberration.offset} />
+        )}
       </EffectComposer>
     </>
   )
